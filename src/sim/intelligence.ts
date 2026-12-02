@@ -216,5 +216,9 @@ export function buildCampaignView(state: CampaignState): CampaignView {
     covertCells: state.organization.covertCells,
     covertUsed: state.pendingActions.filter((a) => a.isCovert).length,
     countries: state.countries.map((c) => buildCountryView(state, c)),
+    recentGlobalEvents: state.globalEventHistory.slice(-5).map((e) => ({
+      ...e,
+      affectedCountryIds: [...e.affectedCountryIds],
+    })),
   };
 }

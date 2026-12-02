@@ -50,21 +50,10 @@ export function getMaxCrisisStageForCountry(
   return maxStage;
 }
 
-export function countConnectedCrisisClusters(
-  countries: readonly Country[],
+function countConnectedCrisisClustersFromNodes(
+  crisisNodes: CountryId[],
   links: readonly Link[],
-  activeCrises: readonly ActiveCrisis[],
 ): number {
-  const crisisNodes: CountryId[] = [];
-  for (let i = 0; i < countries.length; i++) {
-    const country = countries[i];
-    const stab = calcCountryStability(country);
-    const maxStage = getMaxCrisisStageForCountry(country.id, activeCrises);
-    if (stab < CRISIS_NODE_STABILITY_THRESHOLD || maxStage >= 2) {
-      crisisNodes.push(country.id);
-    }
-  }
-
   if (crisisNodes.length < 2) {
     return 0;
   }
@@ -118,22 +107,49 @@ export function countConnectedCrisisClusters(
   return clusterCount;
 }
 
+export function countConnectedCrisisClusters(
+  countries: readonly Country[],
+  links: readonly Link[],
+  activeCrises: readonly ActiveCrisis[],
+): number {
+  const crisisNodes: CountryId[] = [];
+  for (let i = 0; i < countries.length; i++) {
+    const country = countries[i];
+    const stab = calcCountryStability(country);
+    const maxStage = getMaxCrisisStageForCountry(country.id, activeCrises);
+    if (stab < CRISIS_NODE_STABILITY_THRESHOLD || maxStage >= 2) {
+      crisisNodes.push(country.id);
+    }
+  }
+  return countConnectedCrisisClustersFromNodes(crisisNodes, links);
+}
+
+function compareCountryIdAsc(a: Country, b: Country): number {
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 export function calcGlobalStability(
   countries: readonly Country[],
   links: readonly Link[],
   activeCrises: readonly ActiveCrisis[],
 ): number {
-  const sorted = [...countries].sort((a, b) => a.id.localeCompare(b.id));
+  const sorted = [...countries].sort(compareCountryIdAsc);
   let weightedSum = 0;
   let weightTotal = 0;
   let collapsedCount = 0;
+  const crisisNodes: CountryId[] = [];
 
-  for (const c of sorted) {
+  for (let i = 0; i < sorted.length; i++) {
+    const c = sorted[i];
     const stab = calcCountryStability(c);
     weightedSum += stab * c.globalWeight;
     weightTotal += c.globalWeight;
     if (stab < COLLAPSED_COUNTRY_THRESHOLD) {
       collapsedCount++;
+    }
+    const maxStage = getMaxCrisisStageForCountry(c.id, activeCrises);
+    if (stab < CRISIS_NODE_STABILITY_THRESHOLD || maxStage >= 2) {
+      crisisNodes.push(c.id);
     }
   }
 
@@ -142,17 +158,18 @@ export function calcGlobalStability(
     COLLAPSED_PENALTY_CAP,
     COLLAPSED_PENALTY_PER_COUNTRY * collapsedCount,
   );
-  const clusterCount = countConnectedCrisisClusters(sorted, links, activeCrises);
+  const clusterCount = countConnectedCrisisClustersFromNodes(crisisNodes, links);
   const clusterPenalty = Math.min(CLUSTER_PENALTY_CAP, CLUSTER_PENALTY_PER_CLUSTER * clusterCount);
 
   return clamp(weightedAvg - collapsedPenalty - clusterPenalty, 0, 100);
 }
 
 export function calcGlobalDominance(countries: readonly Country[]): number {
-  const sorted = [...countries].sort((a, b) => a.id.localeCompare(b.id));
+  const sorted = [...countries].sort(compareCountryIdAsc);
   let weightedSum = 0;
   let weightTotal = 0;
-  for (const c of sorted) {
+  for (let i = 0; i < sorted.length; i++) {
+    const c = sorted[i];
     weightedSum += c.hiddenControl * c.globalWeight;
     weightTotal += c.globalWeight;
   }

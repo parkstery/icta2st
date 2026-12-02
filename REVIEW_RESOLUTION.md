@@ -59,7 +59,7 @@
 | 2 | **정기 수입** | 매주(`day % 7 === 0`) 기본 비공식 기금 **`+6`** *(기존 후보 `+8` 하향 조정)* | `APPROVED` |
 | 3 | **거점 운영 수입** | `hiddenControl >= 50` 국가 1개당 주간 **`+3.0`** *(Tier 2 Exposure `>= 60` 시 `-50%` → `+1.5`)* | `APPROVED` |
 | 4 | **거점 유지비** | `hiddenControl >= 50` 국가 1개당 주간 **`-1.0`** *(Tier 2 시에도 유지비는 `-1.0` 고정 → 순수익 `+0.5`로 급감)* | `APPROVED` |
-| 5 | **작전별 비용** | ① 정보망 침투 `15` / ② 여론·정보 공작 `25` / ③ 엘리트 포섭 `35` / ④ 강제 봉합 `50` / ⑤ 커버업 `30` *(Tier 2+ 시 커버업 `45`)* | `APPROVED` |
+| 5 | **작전별 비용** | ① 정보망 침투 `15` / ② 여론·정보 공작 `25` / ③ 엘리트 포섭 `26` *(Phase 2 `35→26` 확정)* / ④ 강제 봉합 `50` / ⑤ 커버업 `30` *(Tier 2+ 시 커버업 `45`)* | `APPROVED` (Phase 2 갱신) |
 | 6 | **작전 실패 시 비용 처리** | **명령 검증 실패**(자금/슬롯 부족): `0` 차감(원자적 거부). **착수 후 현지 발각 실패**: 선차감 비용 **전액 몰수(환불 없음)** + `localSuspicion +15` + `Exposure +5` | `APPROVED` |
 | 7 | **성공 작전 자금 회수** | 일반 비밀 작전 성공 시 자금 회수 **없음 (`0`)** *(작전 남용 방지)* | `APPROVED` |
 | 8 | **위기 해결 특별 보상** | `Stage 2` 이상 위기를 비밀 작전으로 종결한 경우에만 1회성 비공식 자금 회수 **`+10`** *(단, 투입비 `50` 대비 순지출 `-40` 유지)* | `APPROVED` |
@@ -71,7 +71,7 @@
 ### 4.2 거점 확보 비용 및 상실 조건 (`APPROVED`)
 - **거점(`hiddenControl >= 50`) 확보 비용**:
   - `WORLD_COUNTRY_DATA.md` 기준 초기 `hiddenControl`은 국가별로 `10 ~ 20` 분포.
-  - `OP_ELITE_COOPT(35 BF, hiddenControl +20)` 및 `OP_COVERT_PUBLIC(25 BF, hiddenControl +14)` 기준, 초기 `16~20` 국가(`MENA_GULF`, `EURA_NORTH`, `EEU_BALKAN`, `AFR_SUB`)는 **2회 작전(`60 ~ 70 BF`)**으로 거점 달성 가능. 초기 `10~14` 국가는 **2~3회 작전(`70 ~ 85 BF`)** 소요.
+  - `OP_ELITE_COOPT(26 BF, hiddenControl +20)` 및 `OP_COVERT_PUBLIC(25 BF, hiddenControl +14)` 기준, 초기 `16~20` 국가(`MENA_GULF`, `EURA_NORTH`, `EEU_BALKAN`, `AFR_SUB`)는 **2회 작전(`51 ~ 52 BF`)**으로 거점 달성 가능. 초기 `10~14` 국가는 **2~3회 작전(`52 ~ 78 BF`)** 소요.
 - **거점 상실 조건**:
   1. **현지 스캔들 발각 (`localSuspicion >= 60`)**: 해당국 `hiddenControl -12` 하락 → `50` 미만 추락 시 거점 지위 즉시 상실.
   2. **전역 `Tier 3` 신뢰 붕괴 (`Global Exposure >= 85`)**: 주간 정산마다 모든 거점 `hiddenControl -3/주` 자연 이탈.
@@ -101,7 +101,7 @@
 | **고강도 20회** *(거점 3개, D35·D75·D90 확보)* | 침투(`15`)×4 + 여론(`25`)×6 + 엘리트(`35`)×6 + 봉합(`50`)×2 + 커버업(`30`)×2 = **`-580`** *(S2+ 보상 +20 → 순지출 `-560`)* | **`4`** | **`18`** | **`62`** | **`46`** *(평시)*<br>**`적자(-14)`** *(Tier 2 10주)* | Tier 2에 10주간 진입하면 수입이 `45 BF` 줄고 커버업 단가(`+15`)까지 뛰어 **20회를 풀가동하려면 1~2회 작전을 줄이거나 보상 위기를 노려야 함**. 실패율 15% 시 최대 `16~17회`로 자동 제약됨. |
 
 - **작전 소진 및 회복 검증 (10.3 B 연계)**:
-  - Day 1에 `OP_ELITE_COOPT(35)`을 실행해 잔액 `5 BF`가 되어도(거점 0개), `BF-1` 주간 기본 `+6/주` 덕분에 Day 14(`17 BF` → 정보 침투 `15`), Day 28(`29 BF` → 여론 공작 `25`) 재개가 가능하며, `EEU_BALKAN`/`MENA_GULF`에서 Day 35~45 내 첫 거점(`>=50`) 달성이 가능합니다.
+  - Day 1에 `OP_ELITE_COOPT(26)`을 실행해 잔액 `14 BF`가 되어도(거점 0개), `BF-1` 주간 기본 `+6/주` 덕분에 Day 7(`20 BF` → 정보 침투 `15`), Day 14(`26 BF` → 엘리트 포섭 `26`) 재개가 가능하며, `EEU_BALKAN`/`MENA_GULF`에서 Day 15~30 내 첫 거점(`>=50`) 달성이 가능합니다.
 
 ---
 
@@ -135,7 +135,7 @@
 1. **작전 유형별 기본 증가량 (`baseSuspicion`)**:
    - `OP_INTEL_INFILTRATE` (`15 BF`): `+6` *(Global Exposure `+2`)*
    - `OP_COVERT_PUBLIC` (`25 BF`): `+14` *(Global Exposure `+5`)*
-   - `OP_ELITE_COOPT` (`35 BF`): `+20` *(Global Exposure `+7`)*
+   - `OP_ELITE_COOPT` (`26 BF`): `+20` *(Global Exposure `+7`)*
    - `OP_BLACK_SEAL` (`50 BF`): `+28` *(Global Exposure `+12`)*
    - `OP_COVER_UP` (`30 BF`, Tier 2+ `45 BF`): 지정 국가 `localSuspicion -22` AND `Global Exposure -10`
    - *적용 보정식*: `ΔlocalSuspicion = base × regimeExposureMult × (officialStanding >= 65 ? 0.60 : 1.0)`
@@ -204,7 +204,7 @@
 | `unrest` | `socialStability` (`100 - unrest` 관점)로 **대체** | 4대 기둥 통합 |
 | `officialStanding`, `hiddenControl` | 동일 명칭으로 **유지** | `intelCoverage`, `localSuspicion` 추가 |
 | 개입 4종(공식2+비밀2) | 공식(경제차관, 평화유지/방화벽/제재) + 비밀(정보침투, 여론공작, 엘리트포섭, 강제봉합, 커버업)으로 **확정** | `REQ-05`: 공식 `crisisPressure -30` / 비밀 `0` |
-| `Standing Directives` / 분기 이벤트 | **1차 구현 제외 (`APPROVED`)** | 엔진 훅 경계만 유지 |
+| `Standing Directives` / 분기 이벤트 | `Standing Directives`: **제외 유지** / 분기 이벤트: **Phase 2 5개 윈도우 글로벌 이벤트 활성화** | `PHASE2_GLOBAL_EVENT_SPEC.md` 참조 (`<= Day 315`, `W5 <= 4국`) |
 | 승패 `Gate & Grade` | **생존 Gate**: `365일 도달` & `GlobalStability >= 55` (패배 조건 미발동)<br>**성과 Grade**: `GlobalDominance` + `Exposure` 기반 등급(`S/A/B/C`) | `REQ-06` 확정 (`PROTOTYPE_ACCEPTANCE_CRITERIA` T-08 정합 반영 완료) |
 
 ---
@@ -257,3 +257,4 @@ Phase 1 엔진 구현 직후 아래 **10개 통합 시나리오**를 고정 시�
 | `v0.1` | 2026-12-01 | Phase 0.5 (Addendum 01) | Phase 0 감사 후속 설계 해소안 초안 작성 (`REQ-01~06` 승인 대기) |
 | `v0.2` | 2026-12-01 | Phase 0.5 (Addendum 02) | `BF-1` 실제 잔액(5/10/20회·실패율·Tier 2 `순수익 +0.5/주`·거점 상실) 검증, `intelCoverage` 시간 교차 역산 방지 히스테리시스 추가, `Tier 3` vs `100` 조직 해체 분리, `localSuspicion` 6대 규칙 및 중복 페널티 차단, `64.07 → >=55` Gate vs Grade 검증 추가 (`PROPOSED` 유지) |
 | `v1.0` | 2026-12-02 | Phase 1 착수 (최종 승인) | 사용자 최종 승인(`REQ-01~06`) 반영: 전 항목 `APPROVED` 승격, `BF-2` `REJECTED`, 예산 전용 및 구버전 충돌 규칙 `DEPRECATED` 확정, Phase 1 착수 판정 전환 |
+| `v2.0` | 2026-12-02 | Phase 2 정합 반영 | `OP_ELITE_COOPT 35→26 BF`, `NATURAL_RECOVERY_PILLAR_CAP = 75` (`cap75`), 5개 윈도우 글로벌 이벤트 레이어(`Step 4.5`), `BA-03` 2종 실패 시나리오(`T-08A`/`T-08B`) 공식 등록 및 `SavePayload v2` 반영 (`PHASE2_CHANGE_SPECIFICATION.md` 연계) |

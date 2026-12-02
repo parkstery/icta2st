@@ -1,6 +1,13 @@
-import type { ActionType, CovertActionType, OfficialActionType, RegimeType } from './types';
+import type {
+  ActionType,
+  CovertActionType,
+  GlobalEventType,
+  OfficialActionType,
+  RegimeType,
+} from './types';
 
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
+export const LEGACY_SAVE_SCHEMA_VERSION_1 = 1;
 export const DEFAULT_SEED = 20261201;
 export const MAX_CAMPAIGN_DAYS = 365;
 
@@ -42,6 +49,8 @@ export const REGIME_RECOVERY_THRESHOLD: Record<RegimeType, number> = {
   Authoritarian: 55,
   Fragile: 60,
 };
+
+export const NATURAL_RECOVERY_PILLAR_CAP = 75;
 
 export const REGIME_RECOVERY_RATE: Record<RegimeType, number> = {
   Democratic: 0.25,
@@ -155,7 +164,7 @@ export const COVERT_ACTION_SPECS: Record<
     baseFailChance: 0.08,
   },
   OP_ELITE_COOPT: {
-    baseCost: 35,
+    baseCost: 26,
     delay: 1,
     baseSuspicion: 20,
     baseExposure: 7,
@@ -191,3 +200,32 @@ export function clamp(value: number, min: number, max: number): number {
 export function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
+
+// Phase 2 Global Event Layer (PHASE2_GLOBAL_EVENT_SPEC.md)
+export const GLOBAL_EVENT_TYPES: readonly GlobalEventType[] = [
+  'EVT_TRADE_DISRUPTION',
+  'EVT_DEBT_ENERGY_SHOCK',
+  'EVT_GEOPOLITICAL_FLASHPOINT',
+  'EVT_RESOURCE_MIGRATION_CRISIS',
+  'EVT_FINANCIAL_CONTAGION',
+];
+
+export const GLOBAL_EVENT_WINDOWS: ReadonlyArray<{
+  slotIndex: 1 | 2 | 3 | 4 | 5;
+  minDay: number;
+  maxDay: number;
+  maxTargets: number;
+}> = [
+  { slotIndex: 1, minDay: 52, maxDay: 66, maxTargets: 5 },
+  { slotIndex: 2, minDay: 112, maxDay: 128, maxTargets: 5 },
+  { slotIndex: 3, minDay: 174, maxDay: 190, maxTargets: 5 },
+  { slotIndex: 4, minDay: 236, maxDay: 252, maxTargets: 5 },
+  { slotIndex: 5, minDay: 297, maxDay: 312, maxTargets: 4 },
+];
+
+export const GLOBAL_EVENT_LATE_CUTOFF_DAY = 315;
+export const GLOBAL_EVENT_MIN_SPACING_DAYS = 45;
+export const EVENT_FIREWALL_MITIGATION = 0.6;
+export const EVENT_PEACEKEEPING_MITIGATION = 0.6;
+export const EVENT_LOAN_MITIGATION = 0.7;
+export const EVENT_COOLDOWN_PRESSURE_MULT = 0.5;

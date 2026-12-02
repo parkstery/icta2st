@@ -6,12 +6,12 @@
 
 ## 1. 시뮬레이션 엔진 자동 검증 기준 (`npx tsx --test`)
 
-아래 `T-01 ~ T-08`은 DOM/React 없이 순수 시뮬레이션 모듈(`src/sim/`)을 대상으로 실행하며, **8개 모두 PASS**여야 프로토타입 시뮬레이션 코어가 승인된다.
+아래 `T-01 ~ T-12` (및 `BA-03 T-08A/B`·11시드 통계 회귀)는 DOM/React 없이 순수 시뮬레이션 모듈(`src/sim/`)을 대상으로 실행하며, **전 항목 PASS**여야 시뮬레이션 코어가 승인된다.
 
 ### T-01. 동일 시드 결정론 및 순서 독립성 (Determinism)
 - **검증 방법**: 동일한 `seed = 20261201`과 동일한 플레이어 명령 시퀀스(예: Day 5, 12, 24, 48 개입)로 두 번의 독립적인 365일 시뮬레이션을 실행한다. 또한 국가 배열 순서(`countries` 순서 셔플)를 바꾼 상태에서 동일 시드로 실행한다.
 - **통과 기준 (Pass)**:
-  - 두 실행의 Day 365 `GlobalStability`, `Legitimacy`, `GlobalDominance`, `GlobalExposure`, 모든 국가의 `P/E/S/G` 및 `activeCrises` 배열이 **소수점 끝자리까지 100% 일치**해야 한다.
+  - 두 실행의 Day 365 `GlobalStability`, `Legitimacy`, `GlobalDominance`, `GlobalExposure`, 모든 국가의 `P/E/S/G`, `activeCrises`, **`globalEventSchedule` 및 `globalEventHistory`**가 **소수점 끝자리까지 100% 일치**해야 한다.
   - 국가 배열 순서 변경 시에도 Double-Buffered 연산에 의해 결과가 **완전히 동일**해야 한다.
 
 ### T-02. 365일 캠페인 정상 완주 및 수치 건전성 (Stability & Performance)
@@ -50,15 +50,22 @@
 ### T-07. 세이브 및 로드 후 시뮬레이션 연속성 (Save/Load Continuity)
 - **검증 방법**: 시뮬레이션을 Day 1 → Day 120까지 실행한 뒤 `serialize(state)`로 JSON 문자열 생성 → 새 엔진 인스턴스에서 `deserialize(json)` 복원 → Day 121 → Day 365까지 진행하여 무중단 365일 실행 결과와 비교한다.
 - **통과 기준 (Pass)**:
-  - `rngState`, 진행 중인 지연 작전(`pendingActions`), 위기 압력(`crisisPressure`), 전염 지연 카운터(`breachDays`), 브리핑 피드까지 모두 복원되어 Day 365 최종 상태가 **무중단 실행과 100% 일치**해야 한다.
-  - `schemaVersion`이 다른 손상/구버전 데이터 입력 시 크래시 없이 안전하게 에러 또는 초기화 처리되어야 한다.
+  - `rngState`, 진행 중인 지연 작전(`pendingActions`), 위기 압력(`crisisPressure`), 전염 지연 카운터(`breachDays`), 브리핑 피드, **잔여 글로벌 이벤트 스케줄(`W3~W5`) 및 발생 이력(`globalEventHistory`)**까지 모두 복원되어 Day 365 최종 상태가 **무중단 실행과 100% 일치**해야 한다.
+  - 구버전(`schemaVersion === 1`) 세이브는 자동 v1→v2 마이그레이션 어댑터로 안전 복원되며, `schemaVersion > 2` 또는 손상 JSON 입력 시 `SaveFormatError`가 발생해야 한다.
 
-### T-08. 단일 전략 스팸(Dominant Strategy) 방지 검증
-- **검증 방법**: 봇 정책으로 ① 공식 액션만 반복(`Official-Only`), ② 비밀 액션만 반복(`Hidden-Only`), ③ 균형 운용(`Balanced`) 3종을 동일 시드에서 365일 실행해 비교한다.
+### T-08 & BA-03 (`T-08A / T-08B`). 단일 전략 스팸 방지 및 공식 실패 시나리오 검증
+- **검증 방법**: 봇 정책으로 ① `Official-Only`, ② `T-08A Hidden-Only`(공식 0회, 비밀 위주), ③ `T-08B Covert-Overreach`(최소 공식 + 무은폐 민주국 공작 남용), ④ `Balanced`(균형 운용) 4종을 복수 시드(5~11시드)에서 365일 실행해 비교한다.
 - **통과 기준 (Pass)**:
-  - `Official-Only`는 365일 종료 시 생존 Gate(`GlobalStability >= 55`) 통과 여부와 무관하게 `GlobalDominance`가 Grade A/B 합격선(`>= 35~55`)에 도달하지 못해야 한다(`Grade C` 정체 또는 실패).
-  - `Hidden-Only`는 커버업/공식 은폐막 없이 반복 공작 시 `Global Exposure`가 `85~100`에 도달해 중도 해체되거나 심각한 Tier 3 역풍을 맞아야 한다.
-  - 오직 공식과 비밀을 상황에 맞게 조합한 `Balanced` 정책만이 생존 Gate(`GlobalStability >= 55`, 목표 안정권 `>= 60~65+`)와 상위 `Grade`(`GlobalDominance >= 50~60`, `Exposure < 50`)를 동시에 충족할 수 있어야 한다.
+  - `Official-Only`는 생존 Gate(`>= 55`)를 통과하더라도 `GlobalDominance < 35`(`Grade C`)에 정체되어야 한다.
+  - `T-08A (Hidden-Only)`는 `REQ-05` 제약 하에 공식 위기압력 감소가 없어 Day `<= 120` 이내 `GLOBAL_COLLAPSE_CHRONIC`으로 `100%` 패배해야 한다.
+  - `T-08B (Covert-Overreach)`는 `Exposure >= 85` (Tier 3) 진입 후 조직 해체(`ICTA_DISSOLVED_EXPOSURE` 또는 `ICTA_DISSOLVED_LEGITIMACY`)로 `100%` 패배해야 한다.
+  - `Balanced`는 생존 Gate(`11/11`) 통과와 동시에 `Grade A` 주력(`Dom 52~57.5`, `Exposure < 50`)을 달성해야 한다.
+
+### T-09 ~ T-12. Phase 2 확장 검증 기준 (`cap75`, `Global Event`, `26 BF Grade S`, `v2 Storage`)
+- **`T-09` (자연 회복 상한 `75`)**: 무위기 국가의 자연 회복은 기둥 `75.0`에서 정지하며(`> 75` 초기값은 미삭감), `75` 미만에서는 정상 회복 속도를 유지한다.
+- **`T-10` (글로벌 이벤트 레이어)**: 11시드 모두 5개 아키타입이 `W1~W5`(`[52..66]`, `[112..128]`, `[174..190]`, `[236..252]`, `[297..312]`, `간격 >= 45일`, `<= D315`, `W5 <= 4국`) 내 1회씩 발동하고, `TRADE_FIREWALL (0.6x)` / `PEACEKEEPING (0.6x)` / `ECONOMIC_LOAN (0.7x)` / 쿨다운(`0.5x`) 완충 및 `REQ-02` 브리핑 은닉, 월간 감사 후 실행 순서를 준수한다.
+- **`T-11` (`OP_ELITE_COOPT = 26 BF` & `Grade S` 변별력)**: `OP_ELITE_COOPT` 비용 `26 BF` 하에서 최적화 `Opt-S`는 `>= 2/11` 시드 `Grade S` 달성(`Gate >= 10/11`), `Balanced`는 `S <= 1/11` 유지, 중반 스캔들 발생 시 `Grade S`에서 탈락한다.
+- **`T-12` (`SAVE_SCHEMA_VERSION = 2`)**: `v2` 세이브 라운드트립 일치 및 `v1 → v2` 마이그레이션 어댑터 복원 후 정상 진행을 검증한다.
 
 ---
 
@@ -75,3 +82,4 @@
 
 ## 3. 변경 이력 (`REVIEW_RESOLUTION.md` 정합)
 - **2026-12-02 (`REQ-01`, `REQ-06` 승인 반영)**: `T-04`의 `예산 전용` 항목을 `DEPRECATED`로 제거하고 `Model BF-1` 및 `Standing Directives` 1차 제외를 반영, `T-08`의 생존 `Gate >= 55` 및 성과 `Grade` 기준을 정합화.
+- **2026-12-02 (Phase 2 반영)**: `T-08A/B (BA-03)` 분리 등록 및 `T-09 ~ T-12` (`cap75`, 5개 윈도우 글로벌 이벤트, `OP_ELITE_COOPT = 26 BF` Grade S 변별력, `SavePayload v2`·`v1→v2` 마이그레이션) 인수 기준 추가.

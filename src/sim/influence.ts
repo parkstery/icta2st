@@ -109,8 +109,14 @@ export function registerPlayerCommands(
   state: CampaignState,
   commands: readonly PlayerCommand[],
 ): { rejected: CommandRejection[] } {
+  if (commands.length === 0) {
+    return { rejected: [] };
+  }
   const rejected: CommandRejection[] = [];
-  const countryMap = new Map(state.countries.map((c) => [c.id, c]));
+  const countryMap = new Map<string, Country>();
+  for (let i = 0; i < state.countries.length; i++) {
+    countryMap.set(state.countries[i].id, state.countries[i]);
+  }
 
   for (const cmd of commands) {
     if (state.status !== 'running') {
@@ -320,7 +326,13 @@ export function resolvePendingActions(
   state: CampaignState,
   eventsToday: BriefingEntry[],
 ): void {
-  const countryMap = new Map(state.countries.map((c) => [c.id, c]));
+  if (state.pendingActions.length === 0) {
+    return;
+  }
+  const countryMap = new Map<string, Country>();
+  for (let i = 0; i < state.countries.length; i++) {
+    countryMap.set(state.countries[i].id, state.countries[i]);
+  }
   const remainingActions: PendingAction[] = [];
   const scandalExposureState = { appliedToday: 0, triggeredCountToday: 0 };
 

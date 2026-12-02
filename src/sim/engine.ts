@@ -9,6 +9,7 @@ import {
   INITIAL_OFFICIAL_BUDGET,
   SAVE_SCHEMA_VERSION,
 } from './constants';
+import { applyScheduledGlobalEvents, createGlobalEventSchedule } from './events';
 import { updateCrises } from './crisis';
 import { applyWeeklySettlement, registerPlayerCommands, resolvePendingActions } from './influence';
 import { calcGlobalDominance, calcGlobalStability } from './metrics';
@@ -40,6 +41,8 @@ function cloneStateForTick(prev: CampaignState): CampaignState {
     intelProjections: prev.intelProjections, // only updated in buildCountryView projection
     monthlyAudits: prev.monthlyAudits, // copy-on-write on Day % 30
     briefings: prev.briefings,
+    globalEventSchedule: prev.globalEventSchedule, // copy-on-write when an event triggers
+    globalEventHistory: prev.globalEventHistory,
     endReport: prev.endReport ? { ...prev.endReport } : null,
   };
 }
@@ -49,12 +52,14 @@ export function createInitialState(seed = DEFAULT_SEED): CampaignState {
   const links = createInitialLinks();
   const globalStability = calcGlobalStability(countries, links, []);
   const globalDominance = calcGlobalDominance(countries);
+  const normalizedSeed = seed >>> 0;
+  const { schedule, nextRngState } = createGlobalEventSchedule(normalizedSeed);
 
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     day: 1,
-    seed: seed >>> 0,
-    rngState: seed >>> 0,
+    seed: normalizedSeed,
+    rngState: nextRngState,
     status: 'running',
     defeatReason: null,
     gatePassed: null,
@@ -81,6 +86,8 @@ export function createInitialState(seed = DEFAULT_SEED): CampaignState {
     intelProjections: {},
     monthlyAudits: [],
     briefings: [],
+    globalEventSchedule: schedule,
+    globalEventHistory: [],
     nextEntitySeq: 1,
     endReport: null,
   };
@@ -115,11 +122,20 @@ export function stepDay(
   }
 
   // Tick down active modifiers and country cooldowns at start of day
-  next.activeModifiers = next.activeModifiers
-    .map((m) => ({ ...m, remainingDays: m.remainingDays - 1 }))
-    .filter((m) => m.remainingDays > 0);
+  if (next.activeModifiers.length > 0) {
+    const keptModifiers = [];
+    for (let i = 0; i < next.activeModifiers.length; i++) {
+      const m = next.activeModifiers[i];
+      if (m.remainingDays > 1) {
+        m.remainingDays -= 1;
+        keptModifiers.push(m);
+      }
+    }
+    next.activeModifiers = keptModifiers;
+  }
 
-  for (const country of next.countries) {
+  for (let i = 0; i < next.countries.length; i++) {
+    const country = next.countries[i];
     if (country.crisisCooldownDays > 0) {
       country.crisisCooldownDays -= 1;
     }
@@ -140,8 +156,12 @@ export function stepDay(
   // 4. [Monthly]
   applyMonthlyAudit(next, eventsToday);
 
-  // Snapshot countries after actions/settlements so Step 5 & Step 6 are order-independent
-  const preDriftSnapshot = next.countries.map((c) => ({ ...c }));
+  // 4.5 [GlobalEvent] (after Monthly Audit so day-matched audits are not ambushed; before preDriftSnapshot)
+  applyScheduledGlobalEvents(next, eventsToday);
+
+  // next.countries is an isolated clone for this tick and is not mutated by Drift/Cascade,
+  // so it directly serves as preDriftSnapshot before reassignment below.
+  const preDriftSnapshot = next.countries;
 
   // 5. [Drift]
   const driftedCountries = applyInternalDrift(preDriftSnapshot, next.activeCrises);
@@ -153,6 +173,7 @@ export function stepDay(
     next.links,
     next.activeCrises,
     next.activeModifiers,
+    true,
   );
   next.countries = contagionResult.countries;
 
@@ -185,6 +206,8 @@ export function stepDay(
 
 export type BotPolicy = (state: CampaignState) => PlayerCommand[];
 
+const CAPTURE_DAYS = new Set([1, 30, 35, 60, 65, 90, 180, 270, 360, 365]);
+
 export function runCampaign(
   seed = DEFAULT_SEED,
   policy: BotPolicy = () => [],
@@ -197,11 +220,10 @@ export function runCampaign(
   let state = createInitialState(seed);
   const snapshots = new Map<number, CampaignState>();
   const allRejections: Array<{ day: number; rejections: DayResult['rejectedCommands'] }> = [];
-  const captureDays = new Set([1, 30, 35, 60, 65, 90, 180, 270, 360, 365]);
 
   for (let i = 0; i < maxDays; i++) {
     const currentDay = state.day;
-    if (captureDays.has(currentDay) && !snapshots.has(currentDay)) {
+    if (CAPTURE_DAYS.has(currentDay) && !snapshots.has(currentDay)) {
       snapshots.set(currentDay, cloneStateForTick(state));
     }
 
@@ -213,7 +235,7 @@ export function runCampaign(
     }
 
     if (state.status !== 'running') {
-      if (captureDays.has(state.day)) {
+      if (CAPTURE_DAYS.has(state.day)) {
         snapshots.set(state.day, cloneStateForTick(state));
       }
       break;

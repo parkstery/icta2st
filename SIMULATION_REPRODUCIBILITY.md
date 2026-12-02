@@ -7,14 +7,12 @@
 
 ## 1. 검증 결과의 신뢰도 및 재현성 분류
 
-현재 시점에서는 코드 구현이 금지되어 있어 TypeScript 엔진을 실제로 365회 루프 실행한 로그가 존재하지 않는다. 따라서 기존 `GAMEPLAY_STRESS_TEST.md`의 5대 시나리오 수치는 다음과 같이 투명하게 구분한다.
+Phase 1 및 Phase 2 TypeScript 엔진(`src/sim/`) 구현 및 11시드 자동 회귀 테스트(`src/sim/engine.test.ts`: 16/16 PASS)가 완료되었습니다. 단, 초기 기획 문서(`GAMEPLAY_STRESS_TEST.md`)의 구 추정치와 실측 결과는 아래와 같이 구분합니다.
 
 | 검증 대상 | 현재 상태 분류 | 근거 및 재현을 위한 선결 조건 |
 | --- | --- | --- |
-| **단일 틱 계산식** (`CountryStability`, `GlobalStability`, `WeakestLinkPenalty`, 전염 Cap, 자원 정산) | **수리/규칙 확정** | 폐쇄형 산술식으로 임의 상태 스냅샷에서 수작업 재현 가능 |
-| **시나리오 1~5의 365일 궤적 수치** (`Day 214 붕괴`, `Day 228 해체`, `48.5 정체`, `78.2 승리`) | **분석적 추정 (재현 미완료)** | 실제 엔진 미실행 상태의 궤적 예측치임. 재현하려면 ① 14개국 초기 파라미터 행렬, ② 위기 발발·확산 상수, ③ 시나리오별 결정론적 봇 정책(Policy Script)을 고정한 뒤 `stepDay`를 365회 실행해야 함 |
-
-> **결론**: `Day 214`, `Day 228` 등의 특정 일자는 현재 단계에서 "검증 완료된 실행 결과"로 간주하지 않으며, 아래 2장에서는 이를 실제로 재현·검증하기 위한 **명시적 시나리오 실행 규격**을, 3장에서는 **이식 가능한 확정 계산 규칙 및 의사코드**를 정의한다.
+| **단일 틱 계산식** (`CountryStability`, `GlobalStability`, `WeakestLinkPenalty`, 전염 Cap, 자원 정산, `cap75`, 이벤트) | **수리/규칙 확정 및 검증 완료** | `src/sim/` 단위·통합 테스트 통과 |
+| **구 `GAMEPLAY_STRESS_TEST.md` 추정 일자** (`Day 214 붕괴`, `Day 228 해체`, `48.5 정체`, `78.2 승리`) | **과거 추정치 (실측 대체됨)** | Phase 2 실측(11시드): `Laissez-Faire` D88 붕괴, `Hidden-Only` D89~90 붕괴(`GLOBAL_COLLAPSE_CHRONIC`), `Covert-Overreach` D239~281 해체(`Exposure 100`), `Official-Only` D365 `GS 69.9 / Dom 13.5`, `Balanced` D365 `GS 74.2 / Dom 55.3` |
 
 ---
 
@@ -38,12 +36,10 @@
   3. 인접/교역 링크를 통해 1차 홉 전염(`-1.5 ~ -1.8/day Cap`) 가동 → 클러스터 위기 형성 → `ClusterPenalty(-4.0 × 클러스터 수)` 및 `CollapsedPenalty(-3.5 × 붕괴국 수)` 누적.
 - **재현 판정**: **[재현 미완료 — 분석적 추정]**. `Daily Contagion Cap`이 걸려 있어 하루 하락폭이 제한되므로, 초기 `66.5`에서 `<= 15`에 도달하는 정확한 일수(214일 전후)는 14개국의 초기 `P/E/S/G` 및 링크 그래프를 엔진에서 365틱 돌린 뒤에야 확정 가능.
 
-#### (B) 시나리오 4: 비공개 권력 편중 (Hidden-Only) — *[분석적 예측: Day 228 전후 노출 해체]*
-- **플레이어 행동 정책**: 공식 액션(`Official`) 사용 금지. 위기 발생 시 `Covert` 액션(여론 공작 `25 BF`, 강제 봉합 `50 BF`, 엘리트 포섭 `35 BF`)만 우선 실행. *(※ 구 문서의 `예산 전용(30 Budget → 20 BF)`은 `REQ-01`에 따라 **`DEPRECATED`** 처리되어 미사용)*
-- **자동 위임 정책**: 1차 프로토타입 제외(`OFF`).
-- **주요 변수 변화**: 초반 `hiddenControl` 급상승으로 위기는 즉각 봉합되나, `officialStanding` 상승이 없어 공식 은폐막(`-40% 노출 감쇄`) 미적용. 여기에 민주주의국 배율(`1.45x`)과 `localSuspicion >= 60` 스캔들이 겹쳐 `Global Exposure`가 가속 상승.
-- **결과 원인**: `Exposure >= 60` (Tier 2) 진입 시 거점 수입 `-50%`(순 `+0.5/주`) 및 `Legitimacy` 주간 `-4.5` 감소 → `Exposure >= 85` (Tier 3) 진입 시 자연 감쇄 중단 + 거점 이탈(`-3/주`) + 위기 압력 `+25%` → `Exposure = 100` 도달로 조직 해체.
-- **재현 판정**: **[Phase 1 엔진 실행 검증 대상]**. `BF-1` 제약 및 커버업 미사용 조건에서 실제 해체 일수를 엔진으로 측정함.
+#### (B) 시나리오 4: 비공개 권력 편중 (`Hidden-Only` & `Covert-Overreach`)
+- **플레이어 행동 정책 (`Hidden-Only`)**: 공식 액션(`Official`) 사용 금지. 위기 발생 시 `Covert` 액션(여론 공작 `25 BF`, 강제 봉합 `50 BF`, 엘리트 포섭 `26 BF`)만 우선 실행. *(※ `예산 전용`은 `DEPRECATED`, 커버업 미사용)*
+- **결과 원인 (`BA-03` 분리)**: 순수 `Hidden-Only`는 `REQ-05`에 따라 비밀 개입 직접 위기압력 감소가 `0`이므로 Day 89~90에 `GLOBAL_COLLAPSE_CHRONIC`으로 붕괴한다. 반면 최소 공식 위기방어를 병행하되 커버업 없이 민주국에 비밀 공작을 남용하는 `Covert-Overreach`는 `Exposure >= 85` 및 `100` 도달로 `ICTA_DISSOLVED_EXPOSURE` 조직 해체에 도달한다.
+- **재현 판정**: **[Phase 2 11시드 검증 완료 (`T-08A / T-08B`)]**.
 
 #### (C) 시나리오 3: 공식 권력 집중 (Official-Only) — *[분석적 예측: 영향력 정체 & 안정성 저하]*
 - **플레이어 행동 정책**: `Covert` 및 `Black Funds` 사용 금지. 가용 `Diplomatic Capacity(3~4슬롯)` 내에서 `Budget` 허용 시 안정성이 가장 낮은 국가에 경제 차관(`40`) 또는 평화유지(`30`) 발동.
@@ -77,12 +73,12 @@ if (prev.economicHealth < 55) {
 dSocial = prev.economicStress > 50 ? -0.040 * (prev.economicStress - 50) : 0;
 dPolitical = prev.socialStability < 45 ? -0.035 * (45 - prev.socialStability) : 0;
 
-// 3. 자연 회복 (위기 Stage >= 1 이 없고 모든 기둥 >= regimeThreshold 일 때)
+// 3. 자연 회복 (위기 Stage >= 1 이 없고 모든 기둥 >= regimeThreshold 이며, 최저 기둥 < 75 일 때)
 minPillar = Math.min(prev.politicalStability, prev.economicHealth, prev.socialStability, prev.geopoliticalSecurity);
 if (activeCrisesInCountry === 0 && minPillar >= REGIME_RECOVERY_THRESHOLD[prev.regimeType]) {
   // Democratic: 50 (+0.25/d), Authoritarian: 55 (+0.15/d), Fragile: 60 (+0.08/d)
-  // 가장 낮은 기둥에 자연 회복량 부여
-  applyRecoveryToLowestPillar(next, REGIME_RECOVERY_RATE[prev.regimeType]);
+  // 가장 낮은 기둥에 자연 회복량 부여 (단, NATURAL_RECOVERY_PILLAR_CAP = 75 상한, 기존 >75 값은 보존)
+  applyRecoveryToLowestPillarCappedAt75(next, REGIME_RECOVERY_RATE[prev.regimeType]);
 }
 ```
 
@@ -220,22 +216,25 @@ state.legitimacy = clamp(state.legitimacy, 0, 100);
 
 계산 순서가 뒤바뀌면 결정론과 전략적 인과가 훼손된다. 예컨대 `Contagion`을 배열 순서대로 즉시 반영하면 인덱스 앞쪽 국가의 변화가 같은 날 뒤쪽 국가에 2중 적용되며, `GlobalStability`를 드리프트 이전에 계산하면 하루 지연된 숫자가 표시된다.
 
-따라서 엔진은 매일 아래 **고정 9단계 파이프라인**을 엄격히 따른다.
+따라서 엔진은 매일 아래 **고정 파이프라인 (`Step 4.5 GlobalEvent` 포함)**을 엄격히 따른다.
 
 ```text
 stepDay(prevState, playerCommands):
-  1. [Input]   플레이어 직접 명령 검증 및 대기 큐 등록 (공식 delay=2~3, 비밀 delay=0~1)
-  2. [Resolve] 만료(delay === 0)된 진행 중 작전(공식/비밀) 효과 적용 + localSuspicion/스캔들 + usedCovertFlag 기록
-  3. [Weekly]  (day % 7 === 0) Budget & BF-1 주간 정산 → localSuspicion/Exposure 감쇄 & Tier 역풍 → (위임 훅 No-op)
-  4. [Monthly] (day % 30 === 0) 이사회 정례 감사(round((GS-58)/8), 스캔들·노출 통합 -3 캡)
-  5. [Drift]   prevCountries 기준 각 국가 내부 인과 드리프트 및 자연 회복 계산
-  6. [Cascade] prevCountries 스냅샷 기준 5종 링크 전염량 계산 → Daily Cap 적용 후 합산
-  7. [Crisis]  crisisPressure 갱신 → Stage 0~3 발발/격상/해결 처리 → 뉴스·브리핑 델타 생성
-  8. [Metrics] 최신 countries 기준 CountryStability(임계 35), GlobalStability, GlobalDominance 재계산
-  9. [EndCheck] 패배 조건(GS<=15, GS<=25*14d, Legitimacy<=0, Exposure>=100) 및 day===365 Gate(>=55)/Grade 판정
+  0. [Cooldown]    activeModifiers.remainingDays, crisisCooldownDays, scandalCooldownDays 차감
+  1. [Input]       플레이어 직접 명령 검증 및 대기 큐 등록 (공식 delay=2~3, 비밀 delay=0~1)
+  2. [Resolve]     만료(delay === 0)된 진행 중 작전(공식/비밀) 효과 적용 + localSuspicion/스캔들 + usedCovertFlag 기록
+  3. [Weekly]      (day % 7 === 0) Budget & BF-1 주간 정산 → localSuspicion/Exposure 감쇄 & Tier 역풍 → (위임 훅 No-op)
+  4. [Monthly]     (day % 30 === 0) 이사회 정례 감사(round((GS-58)/8), 스캔들·노출 통합 -3 캡)
+  4.5[GlobalEvent] 예정된 5개 윈도우 글로벌 이벤트 발동(해당 일자일 때), 공식 방어막(0.6x/0.7x) 및 쿨다운(0.5x) 적용
+  5. [Drift]       preDriftSnapshot 기준 각 국가 내부 인과 드리프트 및 자연 회복(상한 75) 계산
+  6. [Cascade]     preDriftSnapshot 기준 5종 링크 전염량 계산 → Daily Cap 적용 후 합산
+  7. [Crisis]      crisisPressure 갱신 → Stage 0~3 발발/격상/해결 처리 → 뉴스·브리핑 델타 생성
+  8. [Metrics]     최신 countries 기준 CountryStability(임계 35), GlobalStability, GlobalDominance 재계산
+  9. [EndCheck]    패배 조건(GS<=15, GS<=25*14d, Legitimacy<=0, Exposure>=100) 및 day===365 Gate(>=55)/Grade 판정
 ```
 
 ---
 
 ## 5. 변경 이력 (`REVIEW_RESOLUTION.md` 정합)
 - **2026-12-02 (`REQ-01 ~ REQ-06` 승인 반영)**: 초기 `GlobalStability`를 `64.07`로 정합, `예산 전용`을 `DEPRECATED`로 폐기, 주간 정산을 `Model BF-1`(`6 + 3N - 1N`, Tier 2 시 `6 + 0.5N`)로 교체, `Standing Directives` 1차 제외(No-op) 반영, 공식 `-30` / 비밀 `0` 위기압력 규칙 및 `Gate >= 55` 반영.
+- **2026-12-02 (Phase 2 정합 반영)**: `OP_ELITE_COOPT = 26 BF`, `NATURAL_RECOVERY_PILLAR_CAP = 75`, `Step 4.5 GlobalEvent` 파이프라인 및 `BA-03`(`Hidden-Only` vs `Covert-Overreach`) 실측 검증 반영.

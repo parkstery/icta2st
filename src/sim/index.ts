@@ -6,6 +6,7 @@ export * from './politicsEconomy';
 export * from './influence';
 export * from './intelligence';
 export * from './crisis';
+export * from './events';
 export * from './victory';
 export * from './storage';
 export * from './engine';

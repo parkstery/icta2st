@@ -37,13 +37,35 @@ function nextId(state: CampaignState, prefix: string): string {
   return `${prefix}_${seq}`;
 }
 
-function getNeighborIds(countryId: CountryId, state: CampaignState): Set<CountryId> {
-  const neighbors = new Set<CountryId>();
-  for (const link of state.links) {
-    if (link.from === countryId) neighbors.add(link.to);
-    if (link.bidirectional && link.to === countryId) neighbors.add(link.from);
+function compareAsciiId(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+const neighborMapCache = new WeakMap<readonly CampaignState['links'][number][], Map<CountryId, CountryId[]>>();
+
+function buildNeighborMap(links: readonly CampaignState['links'][number][]): Map<CountryId, CountryId[]> {
+  const cached = neighborMapCache.get(links);
+  if (cached) return cached;
+  const map = new Map<CountryId, CountryId[]>();
+  for (let i = 0; i < links.length; i++) {
+    const link = links[i];
+    let fromList = map.get(link.from);
+    if (!fromList) {
+      fromList = [];
+      map.set(link.from, fromList);
+    }
+    fromList.push(link.to);
+    if (link.bidirectional) {
+      let toList = map.get(link.to);
+      if (!toList) {
+        toList = [];
+        map.set(link.to, toList);
+      }
+      toList.push(link.from);
+    }
   }
-  return neighbors;
+  neighborMapCache.set(links, map);
+  return map;
 }
 
 function determineCrisisTypeAndCause(
@@ -90,8 +112,11 @@ export function updateCrises(
   tensionExposedCountries: Set<CountryId>,
   eventsToday: BriefingEntry[],
 ): void {
-  const sortedCountries = [...state.countries].sort((a, b) => a.id.localeCompare(b.id));
-  const countryMap = new Map(sortedCountries.map((c) => [c.id, c]));
+  const sortedCountries = [...state.countries].sort((a, b) => compareAsciiId(a.id, b.id));
+  const countryMap = new Map<CountryId, Country>();
+  for (let i = 0; i < sortedCountries.length; i++) {
+    countryMap.set(sortedCountries[i].id, sortedCountries[i]);
+  }
 
   // Snapshot active crisis stages at start of Step 7 for deterministic neighbor escalation checks
   const initialStageByCountry = new Map<CountryId, number>();
@@ -107,7 +132,7 @@ export function updateCrises(
   // 1. Update crisisPressure per country
   for (const country of sortedCountries) {
 
-    const activeInCountry = state.activeCrises.filter((c) => c.countryId === country.id);
+    const hasActiveCrisis = initialStageByCountry.has(country.id);
     const minPillar = Math.min(
       country.politicalStability,
       country.economicHealth,
@@ -116,7 +141,7 @@ export function updateCrises(
     );
     const hasTension = tensionExposedCountries.has(country.id);
 
-    if (activeInCountry.length === 0) {
+    if (!hasActiveCrisis) {
       const prevPressure = country.crisisPressure;
       if (minPillar < 45 || country.economicStress > 60) {
         const rawGain =
@@ -206,7 +231,8 @@ export function updateCrises(
   }
 
   // 2. Process existing active crises (sorted deterministically by id)
-  const sortedCrises = [...state.activeCrises].sort((a, b) => a.id.localeCompare(b.id));
+  const sortedCrises = [...state.activeCrises].sort((a, b) => compareAsciiId(a.id, b.id));
+  const neighborMap = sortedCrises.length > 0 ? buildNeighborMap(state.links) : null;
   const survivingCrises: ActiveCrisis[] = [];
 
   for (const crisis of sortedCrises) {
@@ -282,11 +308,11 @@ export function updateCrises(
     }
 
     // Check escalation
-    const neighbors = getNeighborIds(country.id, state);
+    const neighbors = neighborMap?.get(country.id) ?? [];
     let hasAnyNeighborCrisis = false;
     let hasNeighborStage2Plus = false;
-    for (const nid of neighbors) {
-      const nStage = initialStageByCountry.get(nid) ?? 0;
+    for (let j = 0; j < neighbors.length; j++) {
+      const nStage = initialStageByCountry.get(neighbors[j]) ?? 0;
       if (nStage >= 1) hasAnyNeighborCrisis = true;
       if (nStage >= 2) hasNeighborStage2Plus = true;
     }

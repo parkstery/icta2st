@@ -165,11 +165,35 @@ export interface MonthlyAuditRecord {
   legitimacyAfter: number;
 }
 
+export type GlobalEventType =
+  | 'EVT_TRADE_DISRUPTION'
+  | 'EVT_DEBT_ENERGY_SHOCK'
+  | 'EVT_GEOPOLITICAL_FLASHPOINT'
+  | 'EVT_RESOURCE_MIGRATION_CRISIS'
+  | 'EVT_FINANCIAL_CONTAGION';
+
+export interface ScheduledGlobalEvent {
+  id: string;
+  slotIndex: 1 | 2 | 3 | 4 | 5;
+  triggerDay: number;
+  type: GlobalEventType;
+  maxTargets: number;
+  executed: boolean;
+}
+
+export interface GlobalEventRecord {
+  id: string;
+  day: number;
+  type: GlobalEventType;
+  title: string;
+  affectedCountryIds: CountryId[];
+}
+
 export interface BriefingEntry {
   id: string;
   day: number;
   channel: 'public' | 'classified';
-  category: 'action' | 'crisis' | 'scandal' | 'audit' | 'contagion' | 'campaign';
+  category: 'action' | 'crisis' | 'scandal' | 'audit' | 'contagion' | 'campaign' | 'event';
   countryId?: CountryId;
   title: string;
   detail: string;
@@ -241,6 +265,7 @@ export interface CampaignView {
   covertCells: number;
   covertUsed: number;
   countries: CountryView[];
+  recentGlobalEvents: GlobalEventRecord[];
 }
 
 export interface CampaignEndReport {
@@ -276,6 +301,8 @@ export interface CampaignState {
   intelProjections: Record<string, Record<string, IntelProjectionAnchor>>;
   monthlyAudits: MonthlyAuditRecord[];
   briefings: BriefingEntry[];
+  globalEventSchedule: ScheduledGlobalEvent[];
+  globalEventHistory: GlobalEventRecord[];
   nextEntitySeq: number;
   endReport: CampaignEndReport | null;
 }

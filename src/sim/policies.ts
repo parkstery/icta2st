@@ -15,7 +15,15 @@ function sortCountriesByUrgency(state: CampaignState): Country[] {
       (0.6 + c.globalWeight * 0.25);
     return { country: c, score };
   });
-  scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.country.id.localeCompare(b.country.id)));
+  scored.sort((a, b) =>
+    b.score !== a.score
+      ? b.score - a.score
+      : a.country.id < b.country.id
+        ? -1
+        : a.country.id > b.country.id
+          ? 1
+          : 0,
+  );
   return scored.map((s) => s.country);
 }
 
@@ -161,11 +169,15 @@ export const covertOverreachPolicy: BotPolicy = (state) => {
 
   const demFirst = [...state.countries]
     .filter((c) => !isTargetPending(state, c.id, true))
-    .sort(
-      (a, b) =>
+    .sort((a, b) => {
+      const aUnshieldedDem = a.regimeType === 'Democratic' && a.officialStanding < 65 ? 1 : 0;
+      const bUnshieldedDem = b.regimeType === 'Democratic' && b.officialStanding < 65 ? 1 : 0;
+      if (bUnshieldedDem !== aUnshieldedDem) return bUnshieldedDem - aUnshieldedDem;
+      return (
         (b.regimeType === 'Democratic' ? 1 : 0) - (a.regimeType === 'Democratic' ? 1 : 0) ||
-        b.globalWeight - a.globalWeight,
-    );
+        b.globalWeight - a.globalWeight
+      );
+    });
 
   for (const country of demFirst) {
     if (freeCells <= 0) break;
