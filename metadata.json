@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "ICTA Next",
+  "description": "365-day geopolitical world stability and dual-power strategy simulation engine.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

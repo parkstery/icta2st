@@ -62,7 +62,7 @@
 - **산출 방식**:
   - 국가별 `stability × populationWeight`의 가중 평균에서, 현재 동시다발적으로 진행 중인 고위험 위기(`activeCrises`)의 **체제 연쇄 페널티(Systemic Contagion Penalty)**를 차감.
 - **상호작용**:
-  - 임계치(예: `globalStability <= 20` 상태가 7일 지속 또는 즉각 붕괴 임계치 `<= 10`) 도달 시 캠페인 패배 판정.
+  - 임계치(`globalStability <= 25` 상태가 `14일` 연속 지속 또는 즉각 붕괴 임계치 `<= 15`) 도달 시 캠페인 패배 판정. *(REQ-03 확정)*
   - 일정 수준 이상 유지 시 ICTA 공식 이사회 예산 배정량 증가.
 
 ### 2.4 Political and Economic Simulation (정치·경제 시뮬레이션)
@@ -96,14 +96,14 @@
 ### 2.7 Hidden Power System (비밀 권력 시스템)
 - **책임**: 비공개 네트워크, 비밀 예산, 막후 공작 및 그에 따른 노출 리스크(`globalExposure`)를 관리한다.
 - **핵심 자원**:
-  - `blackFunds`: 공식 회계에 잡히지 않는 비밀 자금 (고위험 위기 처리 보상, 장악된 국가에서의 비공식 징수, 공식 예산 일부 전용으로 확보 — 전용 시 노출 위험 발생).
+  - `blackFunds`: 공식 회계에 잡히지 않는 비밀 자금 (`Model BF-1`: 초기 `40`, 주간 기본 `+6`, 거점 순수익 `+2/주`(Tier 2 `+0.5/주`), `Stage 2+` 비밀 해결 보상 `+10`. *※ 기존 공식 예산 전용은 `DEPRECATED`*).
   - `covertCapacity`: 가용 비밀 공작 슬롯/작전력.
   - `globalExposure` (0~100): 국제 언론과 각국 정보기관이 ICTA의 이면을 의심하는 정도.
 - **대표 비밀 개입**:
-  - 비공개 정보·언론 여론 조작(즉각 `unrest` 억제 + `hiddenControl` ↑, `exposure` ↑)
+  - 비공개 정보·언론 여론 조작(즉각 `socialStability` 억제 + `hiddenControl` ↑, `exposure` ↑)
   - 권력층 매수/엘리트 포섭(`hiddenControl` 대폭 ↑, 향후 해당국 위기 통제력 강화, 실패/과용 시 `exposure` 급증)
-  - 표적 무력화/은밀한 강제 안정화(급격한 `stability` 회복 및 위기 강제 종료, 단 `economy`/`politicalTrust` 부작용 및 `exposure` ↑)
-- **노출 역풍 (Blowback)**: `globalExposure`가 임계 구간(50 / 75 / 90)을 넘을 때마다 '내부 고발', '독립 언론 폭로', '반ICTA 연합 형성' 이벤트가 발동하여 `legitimacy`를 깎고 국가들의 저항을 촉발한다.
+  - 표적 무력화/은밀한 강제 봉합(위기 강제 종료, 단 `economicHealth -6` 부작용 및 `exposure` ↑)
+- **노출 역풍 (Blowback)**: `globalExposure`가 임계 구간(`35 / 60 / 85 / 100`)을 넘을 때마다 단계별 페널티(비용 인상, 예산/거점수입 삭감, 거점 이탈, `100` 도달 시 조직 해체)가 발동하며, Layer 1(`localSuspicion >= 60`) 스캔들과 연동된다.
 
 ### 2.8 Intelligence System (정보 수집 시스템)
 - **책임**: 각 국가의 실제 상태와 잠재 위기 징후를 얼마나 정확히 파악하고 있는지(`intelCoverage`)를 제어한다.
@@ -205,5 +205,10 @@
         ├── CountryInspector.tsx      # 선택 국가 상세 지표 & 공식/비밀/정보 개입 패널
         ├── BriefingFeed.tsx          # 공개 뉴스 vs 기밀 브리핑 이중 피드
         ├── CrisisModal.tsx           # 중대 위기/이사회 감사/폭로 이벤트 결정 UI
-        └── EndCampaignScreen.tsx     # 365일 결산 / 세계 붕괴 리포트
+        ├── EndCampaignScreen.tsx     # 365일 결산 / 세계 붕괴 리포트
 ```
+
+---
+
+## 5. 변경 이력 (`REVIEW_RESOLUTION.md` 정합)
+- **2026-12-02 (`REQ-01 ~ REQ-06` 승인 반영)**: `globalStability` 패배 임계치를 `<=25 (14일) / <=15`로 정합, `Blowback` 경계를 `35/60/85/100`으로 통일, `Official Budget → Black Funds` 전용을 `DEPRECATED`로 명시. *(2.2절 구 4지표 표기는 `WORLD_COUNTRY_DATA.md` 4기둥+`economicStress`+`localSuspicion` 모델로 구체화됨)*

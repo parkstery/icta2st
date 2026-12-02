@@ -7,8 +7,9 @@
 ## 1. 365일 시뮬레이션 스트레스 테스트 (5대 시나리오)
 
 ### 테스트 기준 월드 (Day 1 공통 초기값)
+> **[정합 주석 — 2026-12-02]**: 아래 1~2장의 수치는 `WORLD_COUNTRY_DATA.md`·`REVIEW_RESOLUTION.md` 확정 전 작성된 **사전 분석 추정치**입니다. 최종 승인된 Phase 1 기준은 초기 `GlobalStability = 64.07`, `Model BF-1`(예산 전용 `DEPRECATED`), 최약 지표 `35`, 생존 `Gate >= 55`입니다.
 - **국가 수**: 14개 전략 권역 (`Global Weight` 합계 `32.0`)
-- **초기 상태**: `GlobalStability = 66.5`, `Legitimacy = 75`, `GlobalDominance = 14.0`, `GlobalExposure = 8`, `Budget = 120`, `Black Funds = 40`
+- **초기 상태(사전 추정 당시)**: `GlobalStability = 66.5` *(현행 `64.07`)*, `Legitimacy = 75`, `GlobalDominance = 14.0` *(현행 `13.63`)*, `GlobalExposure = 8`, `Budget = 120`, `Black Funds = 40`
 - **초기 잠재 취약지**: 동유럽(취약/전염 교차로), 중동(권위주의/자원 의존), 남아시아(교역 허브와 인접한 고인구 권역) 3곳에 초기 `economicStress 52~58` 존재.
 
 ### 1.1 시나리오별 365일 궤적 비교
@@ -88,4 +89,9 @@ Day 30, 첫 번째 월간 이사회 감사가 열린다. 플레이어는 한 달
 
 1. **검증된 핵심 재미**: 30일 시나리오가 보여주듯, 플레이어는 단순히 빨간 불을 끄는 두더지 잡기가 아니라 **불완전한 정보 탐색 → 체제별 유불리 계산 → 공식과 비밀의 조합 → 부서 위임의 부작용 관리 → 전염 차단**이라는 다층적 전략 판단을 내리게 된다.
 2. **시뮬레이션 수치 안정성**: 5대 365일 스트레스 테스트 결과, 방치 시 붕괴하고(Day 214), 단일 권력 편중 시 구조적 한계(예산/슬롯 병목 또는 Day 228 폭로 해체)에 부딪히며, 이중 권력의 시너지와 노출 관리를 병행할 때만 최상위 결산에 도달하는 구조가 논리적으로 성립함을 확인했다.
-3. **프로토타입 착수 준비 완료**: 본 검증 문서(`SIMULATION_VALIDATION.md`, `BALANCE_AND_PARAMETER_DESIGN.md`, `GAMEPLAY_STRESS_TEST.md`)에 정의된 수식과 파라미터 표를 그대로 `src/sim/` 순수 TypeScript 엔진과 `node:test` 검증 케이스로 옮기면 첫 번째 플레이 가능한 프로토타입 제작에 즉시 착수할 수 있다.
+3. **프로토타입 착수 준비 완료**: 본 검증 문서(`SIMULATION_VALIDATION.md`, `BALANCE_AND_PARAMETER_DESIGN.md`, `GAMEPLAY_STRESS_TEST.md`)와 최종 승인본(`REVIEW_RESOLUTION.md`)의 수식을 `src/sim/` 순수 TypeScript 엔진과 `node:test` 검증 케이스로 옮겨 실측 검증을 수행한다.
+
+---
+
+## 4. 변경 이력 (`REVIEW_RESOLUTION.md` 정합)
+- **2026-12-02 (`REQ-01 ~ REQ-06` 승인 반영)**: 초기 `GS 66.5`/`예산 전용` 등 사전 분석 추정치가 `WORLD_COUNTRY_DATA.md`(`GS 64.07`) 및 `REVIEW_RESOLUTION.md`(`BF-1`, `예산 전용 DEPRECATED`, `Gate >= 55`)로 대체되었음을 명시.

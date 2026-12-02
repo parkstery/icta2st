@@ -98,7 +98,7 @@ $$\text{GlobalStability} = \text{clamp}\big(\text{WeightedAvg} - \text{Collapsed
    - *플레이어 승인 필수(Hard Gate)*: Stage 2 이상 중대 위기, 예산 30% 이상 투입되는 대형 차관, 국제 제재 발동.
 2. **비공개 작전국 (`Covert Operations Desk`)**
    - *자율 가능*: 지정 권역 `intelCoverage < 50` 유지용 수동 정보 스캔, `Global Exposure < 35`일 때만 가동되는 저강도 여론 완화.
-   - *플레이어 승인 필수(Hard Gate)*: 엘리트 포섭, 체제 강제 봉합, 공식 예산→비밀 자금 전용, 역정보 커버업.
+   - *플레이어 승인 필수(Hard Gate)*: 엘리트 포섭, 체제 강제 봉합, 역정보 커버업. *(※ 구버전 '공식 예산→비밀 자금 전용'은 `REQ-01`로 **`DEPRECATED`**, `Standing Directives`는 1차 프로토타입 범위 제외)*
 
 ### 3.2 부서 간 이해관계 충돌 & 잘못된 자동 판단의 결과
 - **부서 충돌 시나리오**:
@@ -129,3 +129,8 @@ $$\text{GlobalStability} = \text{clamp}\big(\text{WeightedAvg} - \text{Collapsed
 2. **[수정 제안 B] `Global Exposure` 주간 자연 감쇄 및 반감기 추가**: 365일 장기전에서 비밀 작전을 한 번도 안 쓴 기간에는 주간 `-1.0 ~ -1.5`씩 의심이 가라앉는 규칙(`Cooldown Decay`, 단 Tier 3 진입 시 감쇄 중단)을 명시해야 후반 100일 동안 비밀 권력이 완전히 사장되지 않음.
 3. **[수정 제안 C] `Black Funds` 초기 기반 및 최소 순환 보장**: 게임 초반 `hiddenControl >= 50` 국가가 없을 때도 비밀 공작을 시작할 수 있도록 초기 비밀 자금 시드(`40`)와 정보망 기반 소액 자금 조달 경로를 명확히 규정할 것.
 4. **[수정 제안 D] `Standing Directives`의 비효율 페널티 명시**: 위임 자동 행동은 직접 명령 대비 비용 `1.25x`·효과 `0.75x`임을 규칙에 명시해, 자동화가 최적 전략이 되는 현상을 원천 차단할 것.
+
+---
+
+## 5. 변경 이력 (`REVIEW_RESOLUTION.md` 정합)
+- **2026-12-02 (`REQ-01 ~ REQ-06` 승인 반영)**: 수정 제안 A(`35`)·B(`-1.2/주`)·C(`BF-1`)가 최종 승인되었으며, 구버전 예산 전용 언급은 `DEPRECATED` 처리됨.

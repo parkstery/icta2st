@@ -28,12 +28,11 @@
   - `Stage 0~1` 수준의 비발원 국가에서 출발한 2차 전염은 `0.30x` 이하로 감쇠된다.
 
 ### T-04. 공식·비공개 자원 계산 일관성 (Dual-Resource Accounting)
-- **검증 방법**: 주간 정산(Day 7, 14), 공식 개입(`Budget 40`), 예산 전용(`Budget 30 → Black Funds 20, Exposure +5`), Cover-Up, `Standing Directives` 위임 발동을 단위 테스트로 검증한다.
+- **검증 방법**: 주간 정산(Day 7, 14), 공식 개입(`Budget 40`), `Model BF-1`(`+6/주`, 거점 `+3/-1`, Tier 2 시 거점 수입 `-50%`), Cover-Up(`30 BF` / Tier 2+ `45 BF`)을 단위 테스트로 검증한다. *(※ `예산 전용`은 `DEPRECATED`, `Standing Directives`는 1차 프로토타입 제외)*
 - **통과 기준 (Pass)**:
   - 공식 예산 수입이 `max(25, ...)` 바닥 규칙과 `350` 상한 규칙을 준수하며, `Exposure >= 60` 시 `-30%` 감액이 정확히 적용된다.
-  - 예산 전용 시 환전 손실(33% 손실)과 `Global Exposure +5`가 정확히 반영된다.
-  - 위임 행동 실행 시 직접 실행 대비 비용 `1.25x` 소모 및 효과 `0.75x` 적용이 수치로 확인된다.
-  - `Global Exposure`가 `35 / 60 / 85 / 100` 경계를 넘을 때 각 Blowback Tier 페널티와 `Exposure >= 100` 패배 판정이 정확히 트리거된다.
+  - `Black Funds`가 `BF-1` 규칙(`+6/주`, 거점 순 `+2/주`, Tier 2 시 순 `+0.5/주`, `Stage 2+` 비밀 해결 `+10`, 발각 실패 시 전액 몰수)을 준수하고 공식 예산과 독립 순환한다.
+  - `Global Exposure`가 `35 / 60 / 85 / 100` 경계를 넘을 때 각 Blowback Tier 페널티와 `Exposure >= 100` 조직 해체 패배(`GlobalStability`와 독립)가 정확히 트리거된다.
 
 ### T-05. 플레이어 개입 수단별 결과 분기 (Meaningful Choice Differentiation)
 - **검증 방법**: 동일한 초기 위기 상황(민주주의국 vs 권위주의국)에 대해 ① 공식 차관, ② 비밀 여론 공작, ③ 공식+비밀 결합 개입을 각각 적용하고 30일간 추적한다.
@@ -57,9 +56,9 @@
 ### T-08. 단일 전략 스팸(Dominant Strategy) 방지 검증
 - **검증 방법**: 봇 정책으로 ① 공식 액션만 반복(`Official-Only`), ② 비밀 액션만 반복(`Hidden-Only`), ③ 균형 운용(`Balanced`) 3종을 동일 시드에서 365일 실행해 비교한다.
 - **통과 기준 (Pass)**:
-  - `Official-Only`는 365일 종료 시 `GlobalDominance`가 합격선(`>= 55`)에 도달하지 못해야 한다(최상위 엔딩 불가).
+  - `Official-Only`는 365일 종료 시 생존 Gate(`GlobalStability >= 55`) 통과 여부와 무관하게 `GlobalDominance`가 Grade A/B 합격선(`>= 35~55`)에 도달하지 못해야 한다(`Grade C` 정체 또는 실패).
   - `Hidden-Only`는 커버업/공식 은폐막 없이 반복 공작 시 `Global Exposure`가 `85~100`에 도달해 중도 해체되거나 심각한 Tier 3 역풍을 맞아야 한다.
-  - 오직 공식과 비밀을 상황에 맞게 조합한 `Balanced` 정책만이 `GlobalStability >= 65`와 `GlobalDominance >= 55`, `Exposure < 50`을 동시에 충족할 수 있어야 한다.
+  - 오직 공식과 비밀을 상황에 맞게 조합한 `Balanced` 정책만이 생존 Gate(`GlobalStability >= 55`, 목표 안정권 `>= 60~65+`)와 상위 `Grade`(`GlobalDominance >= 50~60`, `Exposure < 50`)를 동시에 충족할 수 있어야 한다.
 
 ---
 
@@ -71,3 +70,8 @@
 2. **개입 및 미리보기**: 국가 선택 시 인스펙터에서 4대 지표와 공식/비밀 개입 버튼, 실행 전 예상 자원 소비 및 노출·안정성 변화 미리보기를 확인할 수 있다.
 3. **인과 피드백**: 개입 후 시간을 진행(`1x / 2x / 4x`)하면 지도 색채·수치·공개 뉴스·ICTA 기밀 브리핑이 동시에 갱신되며, 위기 발발 시 자동 일시정지가 정상 작동한다.
 4. **지속성**: 브라우저 새로고침 후에도 마지막 자동 저장 시점(`localStorage`)에서 캠페인을 이어서 진행할 수 있으며, 365일 도달 또는 조기 붕괴 시 최종 결산 리포트를 확인할 수 있다.
+
+---
+
+## 3. 변경 이력 (`REVIEW_RESOLUTION.md` 정합)
+- **2026-12-02 (`REQ-01`, `REQ-06` 승인 반영)**: `T-04`의 `예산 전용` 항목을 `DEPRECATED`로 제거하고 `Model BF-1` 및 `Standing Directives` 1차 제외를 반영, `T-08`의 생존 `Gate >= 55` 및 성과 `Grade` 기준을 정합화.

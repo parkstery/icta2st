@@ -39,8 +39,9 @@
 | `REGIME_PRESSURE_MULT_DEM` | 민주주의국 압력 누적 배율 | `0.85` | `0.7 ~ 1.0` | 배율 | 압력 증가분 곱 | 제도 완충력으로 발발 지연 | `0.80` / `0.95` |
 | `REGIME_PRESSURE_MULT_AUTH` | 권위주의국 압력 누적 배율 *(단, 폭발 임계 시 S2 직행 확률/강도 높음)* | `0.75` (억압) / 폭발 시 `S2` 직행 위험 | `0.6 ~ 1.0` | 배율 | 압력 증가분 곱 | 겉보기 평온 착시 후 급폭발 구현 | `0.70` / `0.85` |
 | `REGIME_PRESSURE_MULT_FRAG` | 취약국 압력 누적 배율 | `1.25` | `1.0 ~ 1.5` | 배율 | 압력 증가분 곱 | 취약국에서 위기가 더 자주 발생 | `1.15` / `1.35` |
-| `INTERVENTION_PRESSURE_DROP_OFFICIAL` | 공식 차관/중재 집행 시 `crisisPressure` 즉시 감소 | `-28` | `-45 ~ -15` | pt | 공식 작전 완료 | Stage 0 선제 진압 핵심 수단 | `-22` / `-35` |
-| `INTERVENTION_PRESSURE_DROP_COVERT` | 비밀 여론/포섭 집행 시 `crisisPressure` 즉시 감소 | `-35` | `-50 ~ -20` | pt | 비밀 공작 완료 | 지연 없이 위기 임박 직전 봉합 가능 | `-30` / `-42` |
+| `INTERVENTION_PRESSURE_DROP_OFFICIAL` | 공식 차관/중재/방화벽/제재 집행 시 `crisisPressure` 즉시 감소 | **`-30`** (`APPROVED`) | `-45 ~ -15` | pt | 공식 작전 완료 | Stage 0 선제 진압 핵심 수단 *(구 후보 `-28` 대체)* | `-28` *(DEPRECATED)* |
+| `INTERVENTION_PRESSURE_DROP_COVERT` | 비밀 공작(`여론·포섭·정보`) 집행 시 `crisisPressure` 직접 감소 | **`0`** (`APPROVED`) | `0` 고정 | pt | 비밀 공작 완료 | 직접 감소 차단; 지표 안정화를 통한 간접 진정만 허용 *(구 후보 `-35` 폐기)* | `-35` *(DEPRECATED)* |
+| `CRISIS_TIER3_PRESSURE_MULT` | `Global Exposure >= 85` (Tier 3) 시 전 세계 위기 압력 증가 배율 | **`1.25`** (`APPROVED`) | `1.0 ~ 1.5` | 배율 | 압력 증가분 곱 | Tier 3 신뢰 붕괴 시 위기 확산 가속 | `1.15` / `1.35` |
 
 ---
 
@@ -64,3 +65,8 @@
 | **2. 정치적 위기 (`POLITICAL`)** | `P < 38` 또는 스캔들/불신 | S1: 의회 교착·각료 사퇴<br>S2: 정권 불신임·군부 동요<br>S3: 체제 전복·권력 공백 | `bloc` 링크로 동맹국 `P` 하락, `border`로 난민/치안 불안 | **공식**: 외교 중재, 거버넌스 지원<br>**비밀**: **엘리트 비공개 포섭** (최고 효율), 정적 제거 | **Democratic**: 조기 선거·정권 교체로 기존 공식 협정 백지화 위험 / **Authoritarian**: 쿠데타·내전으로 급변 |
 | **3. 사회적 위기 (`SOCIAL`)** | `S < 40` 또는 `Stress > 60` 누적 | S1: 부분 파업·국지 시위<br>S2: 전국 총파업·폭동<br>S3: 치안 붕괴·내전 직전 | `border` 링크를 통해 인접국 `S`와 `G`로 직접 월경 전염 | **공식**: 평화유지/치안 중재 (지연 2일)<br>**비밀**: **여론·정보 흐름 공작** (즉시 진정) | **Democratic**: 비밀 여론 조작 시 `Exposure 1.45x` 폭로 위험 / **Fragile**: 치안 마비로 곧바로 `POLITICAL` 위기 합병 |
 | **4. 지정학적 위기 (`GEOPOLITICAL`)** | `G < 38` 또는 `tension` 상대국 Stage 2+ | S1: 국경 무력시위·영공 침범<br>S2: 국지 교전·해협/국경 봉쇄<br>S3: 역내 대리전·교역로 차단 | `tension` + `border` + `economic_dep` 동시 타격(해협/수송로 마비) | **공식**: 다자간 평화유지·조건부 제재<br>**비밀**: 배후 무기/자금 차단·강제 봉합 | **Contagion Crossroads** 태그 국가는 주변 3~4개국 `G`와 `E` 동시 타격 / **Council Pillar** 개입 시 글로벌 긴장 고조 |
+
+---
+
+## 4. 변경 이력 (`REVIEW_RESOLUTION.md` 정합)
+- **2026-12-02 (`REQ-03`, `REQ-05` 승인 반영)**: `INTERVENTION_PRESSURE_DROP_OFFICIAL`을 `-30`으로 확정, `INTERVENTION_PRESSURE_DROP_COVERT`를 `0`(비밀 개입 직접 압력 감소 금지)으로 확정(기존 `-28 / -35` 후보 폐기), Tier 3(`Exposure >= 85`) 전 세계 위기 압력 `+25%`(`1.25x`) 상수 추가.
